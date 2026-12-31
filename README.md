@@ -1,6 +1,6 @@
-# Gestor de Notas Minimalista — Arquitectura Multi-contenedor con Docker
+# Gestor de Notas — Arquitectura Multi-contenedor con Docker
 
-Aplicación web **multiusuario** de gestión de notas desplegada sobre una infraestructura **aislada en Docker**, diseñada con enfoque en segmentación de redes, seguridad básica y buenas prácticas DevOps.
+Aplicación web **multiusuario** de gestión de notas desplegada sobre una infraestructura **aislada en Docker**, diseñada con enfoque en segmentación de redes y con  seguridad básica.
 
 ## Arquitectura y Redes
 
