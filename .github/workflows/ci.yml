@@ -1,0 +1,21 @@
+name: CI - Docker Build & Validate
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Validar docker-compose.yml
+        run: docker compose config
+
+      - name: Construir imagen del Backend
+        run: docker compose build backend

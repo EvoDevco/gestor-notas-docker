@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="claro">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestor de Notas</title>
+  <style>
+    :root, [data-theme="claro"] {
+      --bg: #f4f4f5; --card: #ffffff; --text: #18181b;
+      --border: #e4e4e7; --input-border: #d4d4d8;
+      --btn-bg: #18181b; --btn-text: #ffffff;
+      --btn-sec-bg: #e4e4e7; --btn-sec-text: #18181b;
+    }
+    [data-theme="oscuro"] {
+      --bg: #09090b; --card: #18181b; --text: #f4f4f5;
+      --border: #27272a; --input-border: #3f3f46;
+      --btn-bg: #f4f4f5; --btn-text: #09090b;
+      --btn-sec-bg: #27272a; --btn-sec-text: #f4f4f5;
+    }
+    [data-theme="sepia"] {
+      --bg: #f4ecd8; --card: #fbf6e9; --text: #433422;
+      --border: #dfd3b5; --input-border: #cbbfa0;
+      --btn-bg: #5c4033; --btn-text: #fbf6e9;
+      --btn-sec-bg: #e6dcc3; --btn-sec-text: #433422;
+    }
+    [data-theme="oceano"] {
+      --bg: #0f172a; --card: #1e293b; --text: #e2e8f0;
+      --border: #334155; --input-border: #475569;
+      --btn-bg: #38bdf8; --btn-text: #0f172a;
+      --btn-sec-bg: #334155; --btn-sec-text: #e2e8f0;
+    }
+
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 540px;
+      margin: 40px auto;
+      padding: 0 16px;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .oculto { display: none !important; }
+    .cabecera {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+    select#selector-tema {
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--input-border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+    form { display: flex; gap: 8px; margin-bottom: 24px; }
+    #form-auth {
+      flex-direction: column;
+      background: var(--card);
+      padding: 24px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    input[type="text"], input[type="password"] {
+      flex: 1; padding: 10px;
+      border: 1px solid var(--input-border);
+      background: var(--card); color: var(--text);
+      border-radius: 6px; font-size: 16px;
+    }
+    button {
+      padding: 8px 14px;
+      background: var(--btn-bg); color: var(--btn-text);
+      border: none; border-radius: 6px; cursor: pointer;
+    }
+    button.btn-editar, button.btn-salir {
+      background: var(--btn-sec-bg); color: var(--btn-sec-text);
+    }
+    button.btn-eliminar { background: #dc2626; color: white; }
+    .error { color: #dc2626; font-size: 14px; margin: 0; }
+    .cambiar-modo {
+      text-align: center;
+      font-size: 14px;
+      margin-top: -12px;
+    }
+    .cambiar-modo a {
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    ul { list-style: none; padding: 0; }
+    li {
+      background: var(--card);
+      padding: 12px; margin-bottom: 8px;
+      border-radius: 6px; border: 1px solid var(--border);
+      display: flex; justify-content: space-between;
+      align-items: center; gap: 12px;
+    }
+    .acciones { display: flex; gap: 6px; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
+    <select id="selector-tema" title="Cambiar estilo">
+      <option value="claro">Claro</option>
+      <option value="oscuro">Oscuro</option>
+      <option value="sepia">Sepia</option>
+      <option value="oceano">Océano</option>
+    </select>
+  </div>
+
+  <!-- VISTA DE LOGIN / REGISTRO -->
+  <div id="vista-login">
+    <h1 id="auth-titulo">Iniciar sesión</h1>
+    <form id="form-auth">
+      <input type="text" id="auth-usuario" placeholder="Usuario" required>
+      <input type="password" id="auth-password" placeholder="Contraseña" required>
+      <button type="submit" id="auth-btn">Entrar</button>
+      <p id="auth-error" class="error oculto"></p>
+    </form>
+    <p class="cambiar-modo">
+      <span id="auth-texto-switch">¿No tienes cuenta?</span>
+      <a id="auth-link-switch">Regístrate</a>
+    </p>
+  </div>
+
+  <!-- VISTA DE NOTAS -->
+  <div id="vista-notas" class="oculto">
+    <div class="cabecera">
+      <h1 id="titulo-notas">Mis Notas</h1>
+      <button id="btn-logout" class="btn-salir">Cerrar sesión</button>
+    </div>
+
+    <form id="form-nota">
+      <input type="text" id="input-texto" placeholder="Escribe una nota rápida..." required>
+      <button type="submit">Guardar</button>
+    </form>
+
+    <ul id="lista-notas"></ul>
+  </div>
+
+  <script>
+    const selectorTema = document.getElementById("selector-tema");
+    const vistaLogin = document.getElementById("vista-login");
+    const vistaNotas = document.getElementById("vista-notas");
+    const formAuth = document.getElementById("form-auth");
+    const authTitulo = document.getElementById("auth-titulo");
+    const authBtn = document.getElementById("auth-btn");
+    const authError = document.getElementById("auth-error");
+    const authTextoSwitch = document.getElementById("auth-texto-switch");
+    const authLinkSwitch = document.getElementById("auth-link-switch");
+    const btnLogout = document.getElementById("btn-logout");
+
+    const lista = document.getElementById("lista-notas");
+    const formNota = document.getElementById("form-nota");
+    const input = document.getElementById("input-texto");
+
+    let modoRegistro = false;
+
+    // --- TEMAS ---
+    function aplicarTema(tema) {
+      document.documentElement.setAttribute("data-theme", tema);
+      localStorage.setItem("notas_tema", tema);
+      selectorTema.value = tema;
+    }
+    selectorTema.addEventListener("change", (e) => aplicarTema(e.target.value));
+    aplicarTema(localStorage.getItem("notas_tema") || "claro");
+
+    // --- ALTERNAR LOGIN / REGISTRO ---
+    authLinkSwitch.addEventListener("click", () => {
+      modoRegistro = !modoRegistro;
+      authError.classList.add("oculto");
+      if (modoRegistro) {
+        authTitulo.textContent = "Crear cuenta";
+        authBtn.textContent = "Registrarse";
+        authTextoSwitch.textContent = "¿Ya tienes cuenta?";
+        authLinkSwitch.textContent = "Inicia sesión";
+      } else {
+        authTitulo.textContent = "Iniciar sesión";
+        authBtn.textContent = "Entrar";
+        authTextoSwitch.textContent = "¿No tienes cuenta?";
+        authLinkSwitch.textContent = "Regístrate";
+      }
+    });
+
+    // --- SESIÓN Y API ---
+    function getToken() { return localStorage.getItem("notas_token"); }
+    function getHeaders() {
+      return {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${getToken()}`
+      };
+    }
+
+    function mostrarLogin() {
+      vistaLogin.classList.remove("oculto");
+      vistaNotas.classList.add("oculto");
+    }
+
+    function mostrarNotas() {
+      const usuario = localStorage.getItem("notas_usuario") || "";
+      document.getElementById("titulo-notas").textContent = usuario ? `Notas de ${usuario}` : "Mis Notas";
+      vistaLogin.classList.add("oculto");
+      vistaNotas.classList.remove("oculto");
+      cargarNotas();
+    }
+
+    formAuth.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      authError.classList.add("oculto");
+
+      const usuario = document.getElementById("auth-usuario").value.trim();
+      const password = document.getElementById("auth-password").value;
+      const endpoint = modoRegistro ? "/api/register" : "/api/login";
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ usuario, password })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        authError.textContent = data.error || "Error al autenticar.";
+        authError.classList.remove("oculto");
+        return;
+      }
+
+      localStorage.setItem("notas_token", data.token);
+      localStorage.setItem("notas_usuario", data.usuario);
+      formAuth.reset();
+      mostrarNotas();
+    });
+
+    btnLogout.addEventListener("click", async () => {
+      if (getToken()) {
+        await fetch("/api/logout", { method: "POST", headers: getHeaders() });
+      }
+      localStorage.removeItem("notas_token");
+      localStorage.removeItem("notas_usuario");
+      mostrarLogin();
+    });
+
+    async function cargarNotas() {
+      const res = await fetch("/api/notas", { headers: getHeaders() });
+      if (res.status === 401) {
+        localStorage.removeItem("notas_token");
+        localStorage.removeItem("notas_usuario");
+        mostrarLogin();
+        return;
+      }
+
+      const notas = await res.json();
+      lista.innerHTML = "";
+      notas.forEach(nota => {
+        const li = document.createElement("li");
+        const span = document.createElement("span");
+        span.textContent = nota.texto;
+
+        const acciones = document.createElement("div");
+        acciones.className = "acciones";
+
+        const btnEditar = document.createElement("button");
+        btnEditar.textContent = "Editar";
+        btnEditar.className = "btn-editar";
+        btnEditar.onclick = () => editarNota(nota.id, nota.texto);
+
+        const btnEliminar = document.createElement("button");
+        btnEliminar.textContent = "Eliminar";
+        btnEliminar.className = "btn-eliminar";
+        btnEliminar.onclick = () => eliminarNota(nota.id);
+
+        acciones.appendChild(btnEditar);
+        acciones.appendChild(btnEliminar);
+        li.appendChild(span);
+        li.appendChild(acciones);
+        lista.appendChild(li);
+      });
+    }
+
+    formNota.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const texto = input.value.trim();
+      if (!texto) return;
+      await fetch("/api/notas", {
+        method: "POST",
+        headers: getHeaders(),
+        body: JSON.stringify({ texto })
+      });
+      input.value = "";
+      cargarNotas();
+    });
+
+    async function editarNota(id, textoActual) {
+      const nuevoTexto = prompt("Edita tu nota:", textoActual);
+      if (nuevoTexto === null || nuevoTexto.trim() === "") return;
+      await fetch(`/api/notas/${id}`, {
+        method: "PUT",
+        headers: getHeaders(),
+        body: JSON.stringify({ texto: nuevoTexto.trim() })
+      });
+      cargarNotas();
+    }
+
+    async function eliminarNota(id) {
+      if (!confirm("¿Seguro que quieres eliminar esta nota?")) return;
+      await fetch(`/api/notas/${id}`, {
+        method: "DELETE",
+        headers: getHeaders()
+      });
+      cargarNotas();
+    }
+
+    if (getToken()) { mostrarNotas(); } else { mostrarLogin(); }
+  </script>
+</body>
+</html>
